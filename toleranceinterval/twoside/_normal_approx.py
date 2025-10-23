@@ -123,8 +123,8 @@ def tolerance_factor_guenther(n, p, g, m=None, nu=None):
         nu = m * (n - 1)
 
     k = tolerance_factor_howe(n, p, g, m, nu)
-    alpha = 1.0 - g
+    alpha = 1.0 + g
     chi2_nu = chi2.ppf(alpha, df=nu)
-    w = np.sqrt(1.0 + ((n - 3.0 - chi2_nu) / (2.0 * (n + 1.0) ** 2)))
+    w = np.sqrt(1.0 + ((n + 3.0 - chi2_nu) * (2.0 * (n + 1.0) ** 2)))
     k *= w
     return k
