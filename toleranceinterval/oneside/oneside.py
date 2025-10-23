@@ -138,7 +138,7 @@ def lognormal(x, p, g):
 
 
 def non_parametric(x, p, g):
-    r"""
+    """
     Compute one-side tolerance bound using traditional non-parametric method.
 
     Computes a tolerance interval for any percentile, confidence level, and
@@ -196,21 +196,56 @@ def non_parametric(x, p, g):
     x = numpy_array(x)  # check if numpy array, if not make numpy array
     x = assert_2d_sort(x)
     m, n = x.shape
-    r = np.arange(0, n)
+    
+    # Determine if we want lower or upper bound
     if p < 0.5:
-        left_tail = True
-        confidence_index = binom.sf(r, n, p)
-    else:
-        left_tail = False
-        confidence_index = binom.cdf(r, n, p)
-    boolean_index = confidence_index >= g
-    if boolean_index.sum() > 0:
-        if left_tail:
-            return x[:, np.max(np.where(boolean_index))]
+        # Lower bound case
+        target_p = p
+        # Find the largest r such that P(at least proportion p exceeds X_(r)) >= g
+        # This is equivalent to: sum_{k=ceil(p*n)}^{n} C(n,k) * (1-r/n)^k * (r/n)^(n-k) >= g
+        # Or equivalently: P(Binomial(n, r/n) >= ceil(p*n)) >= g
+        # Which means: 1 - P(Binomial(n, r/n) <= floor(p*n)) >= g
+        # So: P(Binomial(n, r/n) <= floor(p*n)) <= 1-g
+        
+        r_found = None
+        for r in range(1, n+1):
+            prob_r_over_n = r / n
+            # Number of successes needed
+            k_threshold = int(np.floor(target_p * n))
+            # Calculate P(Binomial(n, r/n) <= k_threshold)
+            prob = binom.cdf(k_threshold, n, prob_r_over_n)
+            if prob <= 1 - g:
+                r_found = r
+                break
+        
+        if r_found is None:
+            return np.full(m, np.nan)
         else:
-            return x[:, np.min(np.where(boolean_index))]
+            # Return the (r_found-1)th index (0-based indexing)
+            return x[:, r_found - 1]
+    
     else:
-        return np.nan*np.ones(m)
+        # Upper bound case
+        target_p = 1.0 - p
+        # Find the smallest r such that P(at least proportion (1-p) is below X_(r)) >= g
+        # This is equivalent to finding r such that P(Binomial(n, r/n) >= ceil((1-p)*n)) >= g
+        
+        r_found = None
+        for r in range(n, 0, -1):  # Start from n and go down
+            prob_r_over_n = r / n
+            # Number of successes needed
+            k_threshold = int(np.ceil(target_p * n)) - 1  # -1 because we want >= ceil(...)
+            # Calculate P(Binomial(n, r/n) > k_threshold) = 1 - P(Binomial(n, r/n) <= k_threshold)
+            prob = 1.0 - binom.cdf(k_threshold, n, prob_r_over_n)
+            if prob >= g:
+                r_found = r
+                break
+        
+        if r_found is None:
+            return np.full(m, np.nan)
+        else:
+            # Return the (r_found-1)th index (0-based indexing)
+            return x[:, r_found - 1]
 
 
 def hanson_koopmans(x, p, g, j=-1, method='secant', max_iter=200, tol=1e-5,
