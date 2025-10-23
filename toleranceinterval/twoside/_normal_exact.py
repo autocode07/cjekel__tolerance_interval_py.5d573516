@@ -184,11 +184,11 @@ def tolerance_factor(n, coverage, confidence, m=None, nu=None, d2=None,
 
     # Set the constants.
     if tailprob:
-        tailconfidence = confidence
-        tailcoverage = coverage
-    else:
         tailconfidence = round(1.0e+16 * (1.0 - confidence)) / 1.0e+16
         tailcoverage = round(1.0e+16 * (1.0 - coverage)) / 1.0e+16
+    else:
+        tailconfidence = confidence
+        tailcoverage = coverage
 
     # Return the result for nu = Inf.
     if nu == np.inf:
@@ -207,11 +207,11 @@ def tolerance_factor(n, coverage, confidence, m=None, nu=None, d2=None,
     B = 10.0
 
     if m > 1:
-        k0, _ = _approx_tol_factor_witkovsky(
-            tailcoverage, tailconfidence, d2, m, nu, A, B)
-    else:
         k0, _ = _approx_tol_factor_wald_wolfowitz(
             tailcoverage, tailconfidence, d2, nu)
+    else:
+        k0, _ = _approx_tol_factor_witkovsky(
+            tailcoverage, tailconfidence, d2, m, nu, A, B)
 
     # Compute the tolerance factor.
     sol = optim.newton(lambda k: (_integral_gauss_kronod(
