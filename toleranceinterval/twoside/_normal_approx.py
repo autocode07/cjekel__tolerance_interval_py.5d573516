@@ -82,7 +82,7 @@ def tolerance_factor_howe(n, p, g, m=None, nu=None):
 
 
 def tolerance_factor_guenther(n, p, g, m=None, nu=None):
-    r"""
+    """
     Compute two-side central tolerance interval factor using Guenther's method.
 
     Computes the two-sided tolerance interval (TI) factor under a normal
@@ -122,9 +122,10 @@ def tolerance_factor_guenther(n, p, g, m=None, nu=None):
     if nu is None:
         nu = m * (n - 1)
 
-    k = tolerance_factor_howe(n, p, g, m, nu)
     alpha = 1.0 - g
+    zp = norm.ppf((1.0 + p) / 2.0)
+    u = zp * np.sqrt(1.0 + (1.0 / (m * n)))
     chi2_nu = chi2.ppf(alpha, df=nu)
-    w = np.sqrt(1.0 + ((n - 3.0 - chi2_nu) / (2.0 * (n + 1.0) ** 2)))
-    k *= w
+    v = np.sqrt(nu / chi2_nu)
+    k = u * v
     return k
